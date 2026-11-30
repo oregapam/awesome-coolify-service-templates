@@ -1,0 +1,37 @@
+# documentation: https://github.com/NikKurkov/sitewatcher
+# slogan: Monitor website uptime, response time, certificates, and domain expiration.
+# tags: monitoring,uptime,status-page
+# port: 8080
+# author: @NikKurkov
+# repository: https://github.com/oregapam/awesome-coolify-service-templates
+
+services:
+  sitewatcher:
+    image: ghcr.io/nikkurkov/sitewatcher:sha-e2bae0f9da05bd91d695c6a6b8fb5241c37a5fc5
+    command: [sitewatcher, web]
+    restart: unless-stopped
+    environment:
+      - SERVICE_FQDN_SITEWATCHER_8080
+      - SITEWATCHER_WEB_BIND=0.0.0.0
+      - DATABASE_PATH=/data/sitewatcher.db
+    volumes:
+      - sitewatcher-data:/data
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/healthz", timeout=3)']
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+  worker:
+    image: ghcr.io/nikkurkov/sitewatcher:sha-e2bae0f9da05bd91d695c6a6b8fb5241c37a5fc5
+    command: [sitewatcher, worker]
+    restart: unless-stopped
+    environment:
+      - DATABASE_PATH=/data/sitewatcher.db
+    volumes:
+      - sitewatcher-data:/data
+    depends_on:
+      sitewatcher:
+        condition: service_healthy
+
+volumes:
+  sitewatcher-data:
